@@ -62,6 +62,9 @@ newStr = replacer.replace(str)
 - v2.0 removes the `addReplacement()` method, see
   [#4](https://github.com/orchitech/union-replacer/issues/4) for details.
 - v2.0 introduces TypeScript type definitions along with precise JSDoc type definitions.
+- v2.2 adds `capture(n)`, `captureCount`, `index`, `input` and `groups` to the
+  matching context passed to extended replacements and builders. They read the
+  match directly, while `match` is now built on first access.
 
 ## Examples
 

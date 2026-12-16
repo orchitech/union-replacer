@@ -31,3 +31,92 @@ describe('MatchingContext', () => {
     expect(r.replace('')).toBe('[SE:0]');
   });
 });
+
+describe('MatchingContext match accessors', () => {
+  // capture(), captureCount, index, input and groups read the match of the
+  // combined pattern directly, so that a replacement does not have to pay for
+  // building ctx.match. They must agree with ctx.match in every respect.
+  const rules = (replacement) => [
+    [/(a)(b)?/, replacement, true],
+    [/(?<first>c)(d)/, replacement, true],
+    [/e/, replacement, true],
+  ];
+
+  it('agree with ctx.match', () => {
+    const seen = [];
+    const r = new UnionReplacer(rules((ctx) => {
+      const { match } = ctx;
+      seen.push({
+        captures: Array.from({ length: match.length + 2 }, (_, i) => ctx.capture(i - 1)),
+        captureCount: ctx.captureCount,
+        index: ctx.index,
+        input: ctx.input,
+        groups: ctx.groups,
+        expected: {
+          captures: [undefined, ...match, undefined],
+          captureCount: match.length,
+          index: match.index,
+          input: match.input,
+          groups: match.groups,
+        },
+      });
+      return '';
+    }));
+    r.replace('xacdabe');
+    expect(seen.length).toBe(4);
+    seen.forEach(({ expected, ...actual }) => expect(actual).toEqual(expected));
+    expect(seen.map((s) => s.captures)).toEqual([
+      [undefined, 'a', 'a', undefined, undefined],
+      [undefined, 'cd', 'c', 'd', undefined],
+      [undefined, 'ab', 'a', 'b', undefined],
+      [undefined, 'e', undefined],
+    ]);
+  });
+
+  it('hand the same ctx.match to the replacement and the builder within a match', () => {
+    const fromReplacement = [];
+    const fromBuilder = [];
+    const r = new UnionReplacer(rules((ctx) => {
+      fromReplacement.push(ctx.match);
+      return '';
+    }));
+    r.replace('abcde', {}, {
+      addSubjectSlice() {},
+      addReplacedString(string, ctx) { fromBuilder.push(ctx.match); },
+      build() {},
+    });
+    expect(fromBuilder.length).toBe(3);
+    fromBuilder.forEach((match, i) => expect(match).toBe(fromReplacement[i]));
+    expect(fromReplacement[0]).not.toBe(fromReplacement[1]);
+  });
+
+  // The builder receives the context once more after the last match, for the
+  // rest of the input. Nothing is matched at that point, and reading the
+  // context must not throw.
+  it('report no match after the last match', () => {
+    let last;
+    const r = new UnionReplacer(rules(() => ''));
+    r.replace('xcdx', {}, {
+      addSubjectSlice(subject, start, end, ctx) {
+        last = {
+          match: ctx.match,
+          index: ctx.index,
+          input: ctx.input,
+          groups: ctx.groups,
+          captureCount: ctx.captureCount,
+          capture: ctx.capture(0),
+        };
+      },
+      addReplacedString() {},
+      build() {},
+    });
+    expect(last).toEqual({
+      match: null,
+      index: undefined,
+      input: undefined,
+      groups: undefined,
+      captureCount: 0,
+      capture: undefined,
+    });
+  });
+});

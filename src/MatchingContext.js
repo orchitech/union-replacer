@@ -31,16 +31,113 @@ class MatchingContext {
      */
     this.replacer = replacer;
     /**
-     * Last match, as returned by {@link RegExp#exec}.
+     * Position of the last match in the input, the same as `match.index`.
+     * Undefined when there is no match.
      *
-     * @name UnionReplacer.MatchingContext#match
-     * @type {RegExpExecArray|null}
+     * @name UnionReplacer.MatchingContext#index
+     * @type {number}
      * @readonly
-     * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec#Return_value
      */
-    this.match = null;
+    this.index = undefined;
+    /**
+     * The whole input being processed, the same as `match.input`.
+     * Undefined when there is no match.
+     *
+     * @name UnionReplacer.MatchingContext#input
+     * @type {string}
+     * @readonly
+     */
+    this.input = undefined;
+    /**
+     * Named capture groups, the same as `match.groups`. Like there, the object
+     * holds the names from all the replace patterns, those of the other patterns
+     * being undefined. Undefined when no pattern has named groups or when there
+     * is no match.
+     *
+     * @name UnionReplacer.MatchingContext#groups
+     * @type {Object<string, string>|undefined}
+     * @readonly
+     */
+    this.groups = undefined;
+    /** @private */
+    this.fullMatch = null;
+    /** @private */
+    this.element = null;
+    /** @private */
+    this.narrowedMatch = null;
     /** @private */
     this.lastIndex = 0;
+  }
+
+  /**
+   * Last match, as returned by {@link RegExp#exec}, with the captures of the
+   * matched replace pattern only. It is built on first access and stays the
+   * same object until the next match. Reading
+   * {@link UnionReplacer.MatchingContext#capture|capture()} and the other
+   * properties instead avoids building it.
+   *
+   * @type {RegExpExecArray|null}
+   * @readonly
+   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec#Return_value
+   */
+  get match() {
+    if (this.narrowedMatch === null && this.fullMatch !== null) {
+      this.narrowedMatch = this.element.narrowMatch(this.fullMatch);
+    }
+    return this.narrowedMatch;
+  }
+
+  /**
+   * Number of captures of the matched replace pattern, including the whole
+   * match, the same as `match.length`. Zero when there is no match.
+   *
+   * @type {number}
+   * @readonly
+   */
+  get captureCount() {
+    const { element } = this;
+    return element ? element.captureCount : 0;
+  }
+
+  /**
+   * Capture of the matched replace pattern, the same as `match[n]`.
+   *
+   * @param {number} n - Capture number within the replace pattern, 0 for the
+   *   whole match.
+   * @returns {string|undefined} The captured text, or `undefined` when the group
+   *   did not participate in the match, does not exist, or there is no match.
+   */
+  capture(n) {
+    const { element } = this;
+    return element && n >= 0 && n < element.captureCount
+      ? this.fullMatch[element.captureNum + n]
+      : undefined;
+  }
+
+  /**
+   * @private
+   * @param {RegExpExecArray} fullMatch - Match of the combined pattern.
+   * @param {object} element - The matched replace.
+   */
+  setMatch(fullMatch, element) {
+    this.index = fullMatch.index;
+    this.input = fullMatch.input;
+    this.groups = fullMatch.groups;
+    this.fullMatch = fullMatch;
+    this.element = element;
+    this.narrowedMatch = null;
+  }
+
+  /**
+   * @private
+   */
+  clearMatch() {
+    this.index = undefined;
+    this.input = undefined;
+    this.groups = undefined;
+    this.fullMatch = null;
+    this.element = null;
+    this.narrowedMatch = null;
   }
 
   /**
@@ -51,7 +148,8 @@ class MatchingContext {
    *   responsibility to prevent it.
    */
   skip(n) {
-    this.lastIndex = this.match.index + this.match[0].length + n;
+    const m = this.fullMatch;
+    this.lastIndex = m.index + m[0].length + n;
   }
 
   /**
@@ -62,18 +160,19 @@ class MatchingContext {
    *   It is then user responsibility to prevent it.
    */
   jump(n) {
-    this.lastIndex = this.match.index + n;
+    this.lastIndex = this.fullMatch.index + n;
   }
 
   /**
    * Reset matching position according to standard regexp match position advancing.
    */
   reset() {
-    const { index } = this.match;
-    const mlen = this.match[0].length;
+    const m = this.fullMatch;
+    const { index } = m;
+    const mlen = m[0].length;
     this.lastIndex = index + (mlen > 0
       ? mlen
-      : emptyMatchAdvance(this.match.input, index, this.replacer.regexp.unicode));
+      : emptyMatchAdvance(m.input, index, this.replacer.regexp.unicode));
   }
 
   /**
@@ -82,7 +181,8 @@ class MatchingContext {
    * @returns {boolean} `true` if current match is at input start, `false` otherwise.
    */
   atStart() {
-    return this.match && this.match.index === 0;
+    const m = this.fullMatch;
+    return m && m.index === 0;
   }
 
   /**
@@ -91,8 +191,8 @@ class MatchingContext {
    * @returns {boolean} `true` if current match is at input end, `false` otherwise.
    */
   atEnd() {
-    const { match } = this;
-    return match && (match.index + match[0].length >= match.input.length);
+    const m = this.fullMatch;
+    return m && (m.index + m[0].length >= m.input.length);
   }
 }
 

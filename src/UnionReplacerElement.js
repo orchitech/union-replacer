@@ -1,17 +1,16 @@
 const createStringReplacer = (replacementStr) => function stringReplacer(ctx) {
-  const m = ctx.match;
-  const groups = m.groups || {};
+  const groups = ctx.groups || {};
   return replacementStr.replace(/\$([1-9]\d*)|\$([&`'$])|\$<([^\d\s>][^\s>]*)>/g,
     (s, capture, special, namedCapture) => {
-      if (capture && +capture < m.length) {
-        return m[+capture] || '';
+      if (capture && +capture < ctx.captureCount) {
+        return ctx.capture(+capture) || '';
       }
       if (special) {
         switch (special) {
           case '$': return '$';
-          case '&': return m[0];
-          case '`': return m.input.slice(0, m.index);
-          case "'": return m.input.slice(m.index + m[0].length);
+          case '&': return ctx.capture(0);
+          case '`': return ctx.input.slice(0, ctx.index);
+          case "'": return ctx.input.slice(ctx.index + ctx.capture(0).length);
           default: throw new Error();
         }
       }
@@ -23,9 +22,16 @@ const createStringReplacer = (replacementStr) => function stringReplacer(ctx) {
 };
 
 const wrapStringReplaceFn = (replacementFn) => function callStringReplaceFn(ctx) {
-  const m = ctx.match;
-  const info = m.groups ? [m.index, m.input, m.groups] : [m.index, m.input];
-  return replacementFn.apply(this, [...m, ...info]);
+  const args = [];
+  const n = ctx.captureCount;
+  for (let i = 0; i < n; i++) {
+    args.push(ctx.capture(i));
+  }
+  args.push(ctx.index, ctx.input);
+  if (ctx.groups) {
+    args.push(ctx.groups);
+  }
+  return replacementFn.apply(this, args);
 };
 
 /**
@@ -71,14 +77,16 @@ class UnionReplacerElement {
     this.captureCount = captureCount + 1;
   }
 
-  narrowMatch(ctx, totalCaptures) { // eslint-disable-line no-unused-vars
-    // Much faster than modifying the match whit `splice()` on V8
-    const m0 = ctx.match;
-    const m1 = m0.slice(this.captureNum, this.captureNum + this.captureCount);
+  narrowMatch(m0) {
+    const m1 = [];
+    const end = this.captureNum + this.captureCount;
+    for (let i = this.captureNum; i < end; i++) {
+      m1.push(m0[i]);
+    }
     m1.index = m0.index;
     m1.input = m0.input;
     m1.groups = m0.groups;
-    ctx.match = m1;
+    return m1;
   }
 }
 
