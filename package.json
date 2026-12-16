@@ -12,6 +12,7 @@
     "postbuild": "npm run update-types",
     "pretest": "npm run build && npm run lint",
     "test": "jasmine --config=test/jasmine.json",
+    "benchmark": "rollup -c && node benchmark/run.js",
     "prepare": "npm test",
     "update-types": "jsdoc -d types -t node_modules/tsd-jsdoc/dist -c .jsdoc.conf.js",
     "postupdate-types": "node scripts/tsd-postprocess.js",
