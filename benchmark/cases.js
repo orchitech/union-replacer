@@ -1,7 +1,7 @@
+/* eslint-disable max-classes-per-file */
 // Benchmark scenarios. Each one builds its replacers from the bundle under
-// test and lists the inputs a single operation processes. Only the public
-// 2.x API is used, so every scenario runs against older and newer builds
-// alike.
+// test and lists the inputs a single operation processes. Every scenario
+// runs against older and newer builds alike.
 //
 // The escaping scenarios share one set of ten single-character triggers and
 // differ only in the kind of replacement, so their outputs are identical and
@@ -133,6 +133,32 @@ const highlighter = (UnionReplacer) => {
 
 const run = (replacer, subjects, Builder) => ({ replacer, subjects, Builder });
 
+// The api- scenarios read the match through ctx.capture() and ctx.index.
+// Builds predating them fall back to ctx.match, which shows what switching
+// to the accessors gains.
+const matchApi = (UR) => {
+  let probe;
+  new UR([[/a/, (ctx) => { probe = ctx; return ''; }, true]]).replace('a');
+  if (typeof probe.capture === 'function') {
+    return {
+      text: (ctx) => ctx.capture(0),
+      group1: (ctx) => ctx.capture(1),
+      index: (ctx) => ctx.index,
+    };
+  }
+  return {
+    text: (ctx) => ctx.match[0],
+    group1: (ctx) => ctx.match[1],
+    index: (ctx) => ctx.match.index,
+  };
+};
+
+const lexerBuilder = (index) => class LexerBuilder extends TokenBuilder {
+  addReplacedString(string, ctx) {
+    this.tokens.push(index(ctx), string);
+  }
+};
+
 const RUNS = {
   const: (UR, subjects) => run(new UR(constRules()), subjects),
   group: (UR, subjects) => run(new UR(escapeRules((pattern) => [
@@ -198,6 +224,36 @@ module.exports = [
     name: 'ext-tokens / markup',
     description: 'extended callbacks not touching ctx, token builder',
     setup: (UR) => [RUNS.extConst(UR, [MARKUP], TokenBuilder)],
+  },
+  {
+    name: 'api-text / markup',
+    description: 'extended callbacks reading ctx.capture(0)',
+    setup: (UR) => {
+      const { text } = matchApi(UR);
+      return [run(new UR(escapeRules((pattern) => [
+        pattern, (ctx) => `\\${text(ctx)}`, true,
+      ])), [MARKUP])];
+    },
+  },
+  {
+    name: 'api-group / markup',
+    description: 'extended callbacks reading ctx.capture(1)',
+    setup: (UR) => {
+      const { group1 } = matchApi(UR);
+      return [run(new UR(escapeRules((pattern) => [
+        new RegExp(`(${pattern.source})`), (ctx) => `\\${group1(ctx)}`, true,
+      ])), [MARKUP])];
+    },
+  },
+  {
+    name: 'api-lexer / markup',
+    description: 'ctx.capture(0) and ctx.index into a token builder',
+    setup: (UR) => {
+      const { text, index } = matchApi(UR);
+      return [run(new UR(escapeRules((pattern) => [
+        pattern, text, true,
+      ])), [MARKUP], lexerBuilder(index))];
+    },
   },
   {
     name: 'highlight / markdown',

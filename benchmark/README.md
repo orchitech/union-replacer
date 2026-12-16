@@ -24,8 +24,8 @@ the first argument. `--help` lists the options.
   The samples from all rounds are pooled and the median is reported.
 - The output of each scenario is checksummed. A warning is printed when
   bundles produce different outputs.
-- The scenarios use only the public 2.x API, so they run against older and
-  newer builds alike.
+- Every scenario runs against older and newer builds alike. The `api-`
+  scenarios fall back to `ctx.match` on builds without `ctx.capture()`.
 
 ## Scenarios
 
@@ -42,6 +42,9 @@ replacement differs:
 | `ext-read` | extended callback reading `ctx.match` |
 | `ext-const` | extended callback that does not touch `ctx` |
 | `ext-tokens` | as `ext-const`, with a custom builder collecting tokens |
+| `api-text` | extended callback reading `ctx.capture(0)` |
+| `api-group` | extended callback reading `ctx.capture(1)` |
+| `api-lexer` | as `api-text`, with a builder recording `ctx.index` too |
 
 Inputs have about 2,000 characters per operation:
 
