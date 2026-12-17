@@ -72,9 +72,45 @@ declare namespace UnionReplacer {
          */
         replacer: UnionReplacer;
         /**
-         * <p>Last match, as returned by {@link RegExp#exec}.</p>
+         * <p>Position of the last match in the input, the same as <code>match.index</code>.
+         * -1 when there is no match, that is when <code>match</code> is null. Checking it is
+         * cheaper than checking <code>match</code>, which is built on access.</p>
+         */
+        index: number;
+        /**
+         * <p>The whole input being processed, the same as <code>match.input</code>.</p>
+         */
+        input: string;
+        /**
+         * <p>Named capture groups, the same as <code>match.groups</code>. Like there, the object
+         * holds the names from all the replace patterns, those of the other patterns
+         * being undefined. Undefined when no pattern has named groups or when there
+         * is no match.</p>
+         */
+        groups: {
+            [key: string]: string | undefined;
+        } | undefined;
+        /**
+         * <p>Last match, as returned by {@link RegExp#exec}, with the captures of the
+         * matched replace pattern only. It is built on first access and stays the
+         * same object until the next match. Reading
+         * {@link UnionReplacer.MatchingContext#capture|capture()} and the other
+         * properties instead avoids building it.</p>
          */
         match: RegExpExecArray | null;
+        /**
+         * <p>Number of captures of the matched replace pattern, including the whole
+         * match, the same as <code>match.length</code>. Zero when there is no match.</p>
+         */
+        captureCount: number;
+        /**
+         * <p>Capture of the matched replace pattern, the same as <code>match[n]</code>.</p>
+         * @param n - <p>Capture number within the replace pattern, 0 for the
+         * whole match.</p>
+         * @returns <p>The captured text, or <code>undefined</code> when the group
+         * did not participate in the match, does not exist, or there is no match.</p>
+         */
+        capture(n: number): string | undefined;
         /**
          * <p>Advance matching position <code>n</code> characters after the match end position.</p>
          * @param n - <p>Number of characters to skip. Zero and negative values

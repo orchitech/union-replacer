@@ -47,6 +47,11 @@ const replacer: UnionReplacer = new UnionReplacer([
   [/bar/, (ctx: UnionReplacer.MatchingContext) => {
     expectType<UnionReplacer.MatchingContext>()(ctx);
     expectType<RegExpExecArray | null>()(ctx.match);
+    expectType<number>()(ctx.index);
+    expectType<string>()(ctx.input);
+    expectType<{ [key: string]: string | undefined } | undefined>()(ctx.groups);
+    expectType<number>()(ctx.captureCount);
+    expectType<string | undefined>()(ctx.capture(1));
     return '';
   }, true],
 ]);

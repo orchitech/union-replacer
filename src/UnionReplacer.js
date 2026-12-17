@@ -33,7 +33,6 @@ const findMatchingElement = Array.prototype.find
   : findMatchingElementEs5;
 
 function compile() {
-  this.totalCaptureGroups = countCaptureGroups(this.elements);
   const regexpStr = this.elements.length > 0
     ? this.elements.map((element) => element.capturePatternStr).join('|')
     : '^[^\\s\\S]';
@@ -129,25 +128,29 @@ class UnionReplacer {
    * @example replacer.replace('foo');
    */
   replace(subject, userCtx = {}, builder = new ReplacementStringBuilder()) {
-    const ctx = new MatchingContext(this);
+    const ctx = new MatchingContext(this, subject);
     // Allow for reentrancy
     const savedLastIndex = this.regexp.lastIndex;
     try {
       this.regexp.lastIndex = 0;
       let prevLastIndex = 0;
-      while ((ctx.match = this.regexp.exec(subject)) !== null) {
-        const element = findMatchingElement(this.elements, ctx.match);
-        element.narrowMatch(ctx, this.totalCaptureGroups);
+      let m;
+      while ((m = this.regexp.exec(subject)) !== null) {
+        const element = findMatchingElement(this.elements, m);
+        ctx.setMatch(m, element);
         ctx.reset();
-        builder.addSubjectSlice(subject, prevLastIndex, ctx.match.index, ctx, userCtx);
+        builder.addSubjectSlice(subject, prevLastIndex, m.index, ctx, userCtx);
         const replaced = element.replacementFn.call(userCtx, ctx);
         builder.addReplacedString(replaced, ctx, userCtx);
-        prevLastIndex = Math.min(ctx.match.index + ctx.match[0].length, ctx.lastIndex);
+        prevLastIndex = Math.min(m.index + m[0].length, ctx.lastIndex);
         // Also would solve eventual reentrant calls, but needed anyway
         this.regexp.lastIndex = ctx.lastIndex;
         if (!this.regexp.global) {
           break;
         }
+      }
+      if (m === null) {
+        ctx.clearMatch();
       }
       builder.addSubjectSlice(subject, prevLastIndex, subject.length, ctx, userCtx);
       return builder.build();
