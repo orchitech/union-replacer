@@ -55,7 +55,7 @@ class MatchingContext {
      * is no match.
      *
      * @name UnionReplacer.MatchingContext#groups
-     * @type {Object<string, string>|undefined}
+     * @type {Object<string, (string|undefined)>|undefined}
      * @readonly
      */
     this.groups = undefined;

@@ -49,7 +49,7 @@ const replacer: UnionReplacer = new UnionReplacer([
     expectType<RegExpExecArray | null>()(ctx.match);
     expectType<number>()(ctx.index);
     expectType<string>()(ctx.input);
-    expectType<{ [key: string]: string } | undefined>()(ctx.groups);
+    expectType<{ [key: string]: string | undefined } | undefined>()(ctx.groups);
     expectType<number>()(ctx.captureCount);
     expectType<string | undefined>()(ctx.capture(1));
     return '';

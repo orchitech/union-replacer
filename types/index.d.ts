@@ -88,7 +88,7 @@ declare namespace UnionReplacer {
          * is no match.</p>
          */
         groups: {
-            [key: string]: string;
+            [key: string]: string | undefined;
         } | undefined;
         /**
          * <p>Last match, as returned by {@link RegExp#exec}, with the captures of the
