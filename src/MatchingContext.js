@@ -21,7 +21,7 @@ class MatchingContext {
    * @interface
    * @hideconstructor
    */
-  constructor(replacer) {
+  constructor(replacer, input) {
     /**
      * The {@link UnionReplacer} instance being used.
      *
@@ -32,22 +32,21 @@ class MatchingContext {
     this.replacer = replacer;
     /**
      * Position of the last match in the input, the same as `match.index`.
-     * Undefined when there is no match.
+     * -1 when there is no match.
      *
      * @name UnionReplacer.MatchingContext#index
      * @type {number}
      * @readonly
      */
-    this.index = undefined;
+    this.index = -1;
     /**
      * The whole input being processed, the same as `match.input`.
-     * Undefined when there is no match.
      *
      * @name UnionReplacer.MatchingContext#input
      * @type {string}
      * @readonly
      */
-    this.input = undefined;
+    this.input = input;
     /**
      * Named capture groups, the same as `match.groups`. Like there, the object
      * holds the names from all the replace patterns, those of the other patterns
@@ -121,7 +120,6 @@ class MatchingContext {
    */
   setMatch(fullMatch, element) {
     this.index = fullMatch.index;
-    this.input = fullMatch.input;
     this.groups = fullMatch.groups;
     this.fullMatch = fullMatch;
     this.element = element;
@@ -132,8 +130,7 @@ class MatchingContext {
    * @private
    */
   clearMatch() {
-    this.index = undefined;
-    this.input = undefined;
+    this.index = -1;
     this.groups = undefined;
     this.fullMatch = null;
     this.element = null;

@@ -91,8 +91,9 @@ describe('MatchingContext match accessors', () => {
   });
 
   // The builder receives the context once more after the last match, for the
-  // rest of the input. Nothing is matched at that point, and reading the
-  // context must not throw.
+  // rest of the input. Nothing is matched at that point. index and input keep
+  // their declared types there, so that type-checked code reading them cannot
+  // throw: index is -1, as with indexOf, and input is still the whole input.
   it('report no match after the last match', () => {
     let last;
     const r = new UnionReplacer(rules(() => ''));
@@ -112,8 +113,8 @@ describe('MatchingContext match accessors', () => {
     });
     expect(last).toEqual({
       match: null,
-      index: undefined,
-      input: undefined,
+      index: -1,
+      input: 'xcdx',
       groups: undefined,
       captureCount: 0,
       capture: undefined,

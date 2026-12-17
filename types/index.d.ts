@@ -73,12 +73,11 @@ declare namespace UnionReplacer {
         replacer: UnionReplacer;
         /**
          * <p>Position of the last match in the input, the same as <code>match.index</code>.
-         * Undefined when there is no match.</p>
+         * -1 when there is no match.</p>
          */
         index: number;
         /**
-         * <p>The whole input being processed, the same as <code>match.input</code>.
-         * Undefined when there is no match.</p>
+         * <p>The whole input being processed, the same as <code>match.input</code>.</p>
          */
         input: string;
         /**

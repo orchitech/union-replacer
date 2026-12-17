@@ -128,7 +128,7 @@ class UnionReplacer {
    * @example replacer.replace('foo');
    */
   replace(subject, userCtx = {}, builder = new ReplacementStringBuilder()) {
-    const ctx = new MatchingContext(this);
+    const ctx = new MatchingContext(this, subject);
     // Allow for reentrancy
     const savedLastIndex = this.regexp.lastIndex;
     try {
