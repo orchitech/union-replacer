@@ -65,6 +65,7 @@ newStr = replacer.replace(str)
 - v2.2 adds `capture(n)`, `captureCount`, `index`, `input` and `groups` to the
   matching context passed to extended replacements and builders. They read the
   match directly, while `match` is now built on first access.
+- v2.2 deprecates replacers without the `g` flag, see [Regexp flags](#regexp-flags).
 
 ## Examples
 
@@ -345,3 +346,7 @@ It is better to avoid them completely and use hex escapes instead (`\xNN`).
 Any flags in paticular search regexps are ignored.
 The resulting replacement has always the flags from constructor call,
 which defaults to global (`g`) and multiline (`m`).
+
+A replacer without the `g` flag replaces only the first match, like
+`String.prototype.replace` with a non-global regexp. This is deprecated
+and will be dropped in v3.0, where replacers will always be global.
