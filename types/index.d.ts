@@ -73,8 +73,8 @@ declare namespace UnionReplacer {
         replacer: UnionReplacer;
         /**
          * <p>Position of the last match in the input, the same as <code>match.index</code>.
-         * -1 when there is no match, i.e. in the builder call after the last match.
-         * Checking it is cheaper than checking <code>match</code>, which is built on access.</p>
+         * -1 when there is no match, that is when <code>match</code> is null. Checking it is
+         * cheaper than checking <code>match</code>, which is built on access.</p>
          */
         index: number;
         /**

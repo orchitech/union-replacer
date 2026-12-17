@@ -32,8 +32,8 @@ class MatchingContext {
     this.replacer = replacer;
     /**
      * Position of the last match in the input, the same as `match.index`.
-     * -1 when there is no match, i.e. in the builder call after the last match.
-     * Checking it is cheaper than checking `match`, which is built on access.
+     * -1 when there is no match, that is when `match` is null. Checking it is
+     * cheaper than checking `match`, which is built on access.
      *
      * @name UnionReplacer.MatchingContext#index
      * @type {number}

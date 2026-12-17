@@ -120,4 +120,37 @@ describe('MatchingContext match accessors', () => {
       capture: undefined,
     });
   });
+
+  // A replacer without the g flag stops after its first match, and the
+  // builder call for the rest of the input has always still seen that match
+  // in ctx.match. That stays so, and the accessors agree with it.
+  ['', 'y'].forEach((flags) => {
+    it(`keep the only match of a replacer with flags '${flags}' for the rest of the input`, () => {
+      let replaced;
+      let last;
+      const r = new UnionReplacer([[/a/, (ctx) => { replaced = ctx.match; return 'A'; }, true]], flags);
+      const output = r.replace('aba', {}, {
+        output: '',
+        addSubjectSlice(subject, start, end, ctx) {
+          this.output += subject.slice(start, end);
+          last = {
+            match: ctx.match,
+            index: ctx.index,
+            captureCount: ctx.captureCount,
+            capture: ctx.capture(0),
+          };
+        },
+        addReplacedString(string) { this.output += string; },
+        build() { return this.output; },
+      });
+      expect(output).toBe('Aba');
+      expect(last.match).toBe(replaced);
+      expect(last).toEqual({
+        match: replaced,
+        index: 0,
+        captureCount: 1,
+        capture: 'a',
+      });
+    });
+  });
 });

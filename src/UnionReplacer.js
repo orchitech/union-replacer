@@ -149,7 +149,9 @@ class UnionReplacer {
           break;
         }
       }
-      ctx.clearMatch();
+      if (m === null) {
+        ctx.clearMatch();
+      }
       builder.addSubjectSlice(subject, prevLastIndex, subject.length, ctx, userCtx);
       return builder.build();
     } finally {
