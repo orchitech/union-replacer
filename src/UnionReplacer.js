@@ -28,6 +28,8 @@ const findMatchingElement = Array.prototype.find
   ? findMatchingElementEs6
   : findMatchingElementEs5;
 
+const clampIndex = (n, length) => (n > 0 ? Math.min(Math.floor(n), length) : 0);
+
 function compile() {
   const regexpStr = this.elements.length > 0
     ? this.elements.map((element) => element.capturePatternStr).join('|')
@@ -103,8 +105,16 @@ class UnionReplacer {
    * @param {string} subject - Input to search and process.
    * @param {object} [userCtx={}] - User-provided context to be passed as `this`
    *   when calling replacement functions and as a parameter of the builder calls.
+   * @param {undefined} [builder] - Leave out or pass `undefined` to get a string.
+   * @param {number} [fromIndex] - Index in `subject` to start at, see
+   *   {@link UnionReplacer#replace(2)}.
    * @returns {string} New string with the matches replaced. Or any type when a
    *   custom builder is provided.
+   * @throws {TypeError} `fromIndex` is given to a replacer with neither the `g`
+   *   nor the `y` flag.
+   * @example
+   * // Escape the rest of the text after a first line handled separately
+   * const rest = replacer.replace(text, {}, undefined, firstLineEnd);
    */
 
   /**
@@ -122,16 +132,34 @@ class UnionReplacer {
    *   the result from unmatched subject slices and replaced matches. A custom
    *   builder allows for creating arbitrary structures based on matching or
    *   streaming these chunks without building any output.
+   * @param {number} [fromIndex] - Index in `subject` to start at. Only the part
+   *   from there on is searched and passed to the builder, so the result leaves
+   *   out the part before it. The patterns still see that part: `^`, `\b` and
+   *   lookbehind work across `fromIndex`. Positions in the matching context,
+   *   `` $` `` and `$'` in replacement strings, and the `offset` and `string`
+   *   arguments of replacement functions refer to the whole subject. With the
+   *   `y` flag, the first match has to start right at `fromIndex`. Clamped to
+   *   `0..subject.length` like the position in {@link String#indexOf}. Left out,
+   *   the whole subject is processed.
    * @returns {T} Result built by the builder.
+   * @throws {TypeError} `fromIndex` is given to a replacer with neither the `g`
+   *   nor the `y` flag. Such a regexp always searches from the start.
    * @example replacer.replace('foo');
    */
-  replace(subject, userCtx = {}, builder = new ReplacementStringBuilder()) {
+  replace(subject, userCtx = {}, builder = new ReplacementStringBuilder(), fromIndex = undefined) {
+    let start = 0;
+    if (fromIndex !== undefined) {
+      if (!this.regexp.global && !this.regexp.sticky) {
+        throw new TypeError('fromIndex requires a replacer with the g or y flag');
+      }
+      start = clampIndex(fromIndex, subject.length);
+    }
     const ctx = new MatchingContext(this, subject);
     // Allow for reentrancy
     const savedLastIndex = this.regexp.lastIndex;
     try {
-      this.regexp.lastIndex = 0;
-      let prevLastIndex = 0;
+      this.regexp.lastIndex = start;
+      let prevLastIndex = start;
       let m;
       while ((m = this.regexp.exec(subject)) !== null) {
         const element = findMatchingElement(this.elements, m);

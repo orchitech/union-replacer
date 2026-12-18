@@ -92,3 +92,8 @@ replacer.replace('foobar', {}, {
   },
   build() { return 1; },
 });
+
+expectType<string>()(replacer.replace('foobar', {}, undefined, 3));
+expectType<number>()(replacer.replace('foobar', {}, new MyBuilder(), 3));
+// @ts-expect-error - fromIndex is a number
+replacer.replace('foobar', {}, undefined, '3');

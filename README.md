@@ -66,6 +66,9 @@ newStr = replacer.replace(str)
   matching context passed to extended replacements and builders. They read the
   match directly, while `match` is now built on first access.
 - v2.2 deprecates replacers without the `g` flag, see [Regexp flags](#regexp-flags).
+- v2.3 adds an optional `fromIndex` argument to `replace()`, to start after
+  a part of the subject the caller has handled, see
+  [Starting at an index](#starting-at-an-index).
 - v2.3 withdraws the deprecation of replacers without the `g` flag. They keep
   replacing only the first match.
 
@@ -193,6 +196,25 @@ Produces:
 A five-\*starred\* escaper:
 1\.  Would preserve \_underscored\_ in the http://example.com/_underscored_/ URL.
 2\.  Would also preserve backspaces (\\) in http://example.com/\_underscored\_/.
+```
+
+### Starting at an index
+
+`replace()` takes an optional fourth argument, `fromIndex`, to process the
+subject from that index on, for example after a part the caller has handled
+on its own. The subject is not copied, so the patterns still see what
+precedes `fromIndex`, and positions passed to replacements refer to the whole
+subject. Pass `undefined` as the builder to get a string.
+
+```js
+const catReplacer = new UnionReplacer([[/\bcat\b/, 'dog']]);
+const words = 'concat cat';
+// Unlike in words.slice(3), \b sees the 'n' in front of the first 'cat'
+console.log(catReplacer.replace(words, {}, undefined, 3));
+```
+Produces:
+```
+cat dog
 ```
 
 ## Background
@@ -351,3 +373,13 @@ which defaults to global (`g`) and multiline (`m`).
 
 A replacer without the `g` flag replaces only the first match, like
 `String.prototype.replace` with a non-global regexp.
+
+With the sticky (`y`) flag, each match has to start right where the previous
+one ended, the first one at the start of the subject or at `fromIndex`.
+Replacing stops at the first position where no pattern matches, and the rest
+of the subject is kept as it is. Without `g`, only that first match is
+replaced.
+
+`fromIndex` requires the `g` or `y` flag, as a regexp with neither always
+searches from the start. `replace()` throws a `TypeError` when `fromIndex`
+is given to such a replacer, even when it is 0.
