@@ -1,5 +1,5 @@
-const emptyMatchAdvance = (input, index, unicode) => {
-  if (!unicode || index < 0 || index + 1 >= input.length) {
+const emptyMatchAdvance = (input, index, fullUnicode) => {
+  if (!fullUnicode || index < 0 || index + 1 >= input.length) {
     return 1;
   }
   const c1 = input.charCodeAt(index);
@@ -170,7 +170,7 @@ class MatchingContext {
     const mlen = m[0].length;
     this.lastIndex = index + (mlen > 0
       ? mlen
-      : emptyMatchAdvance(m.input, index, this.replacer.regexp.unicode));
+      : emptyMatchAdvance(m.input, index, this.replacer.fullUnicode));
   }
 
   /**

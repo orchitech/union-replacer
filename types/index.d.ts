@@ -36,13 +36,19 @@ declare class UnionReplacer {
     /**
      * <p>Perform search and replace with the combined patterns and use corresponding
      * replacements for the particularly matched patterns.</p>
+     * @example
+     * // Escape the rest of the text after a first line handled separately
+     * const rest = replacer.replace(text, {}, undefined, firstLineEnd);
      * @param subject - <p>Input to search and process.</p>
      * @param [userCtx = {}] - <p>User-provided context to be passed as <code>this</code>
      * when calling replacement functions and as a parameter of the builder calls.</p>
+     * @param [builder] - <p>Leave out or pass <code>undefined</code> to get a string.</p>
+     * @param [fromIndex] - <p>Index in <code>subject</code> to start at, see
+     * {@link UnionReplacer#replace(2)}.</p>
      * @returns <p>New string with the matches replaced. Or any type when a
      * custom builder is provided.</p>
      */
-    replace(subject: string, userCtx?: any): string;
+    replace(subject: string, userCtx?: any, builder?: undefined, fromIndex?: number): string;
     /**
      * <p>Perform search and replace with the combined patterns and use corresponding
      * replacements for the particularly matched patterns. Pass the resulting chunks
@@ -57,9 +63,20 @@ declare class UnionReplacer {
      * the result from unmatched subject slices and replaced matches. A custom
      * builder allows for creating arbitrary structures based on matching or
      * streaming these chunks without building any output.</p>
+     * @param [fromIndex] - <p>Index in <code>subject</code> to start at. Only the part
+     * from there on is searched and passed to the builder, so the result leaves
+     * out the part before it. The patterns still see that part: <code>^</code>, <code>\b</code> and
+     * lookbehind work across <code>fromIndex</code>. Positions in the matching context,
+     * <code>$`</code> and <code>$'</code> in replacement strings, and the <code>offset</code> and <code>string</code>
+     * arguments of replacement functions refer to the whole subject. With the
+     * <code>y</code> flag, the first match has to start right at <code>fromIndex</code>. Clamped to
+     * <code>0..subject.length</code> like the position in {@link String#indexOf}. With the
+     * <code>u</code> or <code>v</code> flag, an index inside a surrogate pair is moved back to the
+     * start of the pair, as for <code>lastIndex</code> in {@link RegExp#exec}. Left out,
+     * the whole subject is processed.</p>
      * @returns <p>Result built by the builder.</p>
      */
-    replace<T>(subject: string, userCtx: any, builder: UnionReplacer.ReplacementBuilder<T>): T;
+    replace<T>(subject: string, userCtx: any, builder: UnionReplacer.ReplacementBuilder<T>, fromIndex?: number): T;
 }
 
 declare namespace UnionReplacer {
