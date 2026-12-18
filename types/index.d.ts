@@ -1,4 +1,4 @@
-// Generated type definitions for union-replacer 2.2.0
+// Generated type definitions for union-replacer 2.3.0
 // File created by tsd-jsdoc and scripts/tsd-postprocess.js.
 // Do not modify directly.
 
