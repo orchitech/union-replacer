@@ -30,6 +30,20 @@ describe('MatchingContext', () => {
     const r = new UnionReplacer([[/^|$/, startEndReplace, true]]);
     expect(r.replace('')).toBe('[SE:0]');
   });
+
+  // The builder gets the context once more after the last match, for the rest
+  // of the input, with nothing matched. atStart() and atEnd() are declared to
+  // return a boolean and must not leak the missing match there as null.
+  it('recognizes neither start nor end without a match', () => {
+    const seen = [];
+    const r = new UnionReplacer([[/x/, '']]);
+    r.replace('x', {}, {
+      addSubjectSlice(subject, start, end, ctx) { seen.push([ctx.atStart(), ctx.atEnd()]); },
+      addReplacedString() {},
+      build() {},
+    });
+    expect(seen).toEqual([[true, true], [false, false]]);
+  });
 });
 
 describe('MatchingContext match accessors', () => {

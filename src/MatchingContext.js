@@ -176,21 +176,23 @@ class MatchingContext {
   /**
    * Determine whether the current match is at the input start.
    *
-   * @returns {boolean} `true` if current match is at input start, `false` otherwise.
+   * @returns {boolean} `true` if current match is at input start, `false`
+   *   otherwise, including when there is no match.
    */
   atStart() {
     const m = this.fullMatch;
-    return m && m.index === 0;
+    return m !== null && m.index === 0;
   }
 
   /**
    * Determine whether the current match is at the input end.
    *
-   * @returns {boolean} `true` if current match is at input end, `false` otherwise.
+   * @returns {boolean} `true` if current match is at input end, `false`
+   *   otherwise, including when there is no match.
    */
   atEnd() {
     const m = this.fullMatch;
-    return m && (m.index + m[0].length >= m.input.length);
+    return m !== null && m.index + m[0].length >= m.input.length;
   }
 }
 

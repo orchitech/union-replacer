@@ -131,12 +131,14 @@ declare namespace UnionReplacer {
         reset(): void;
         /**
          * <p>Determine whether the current match is at the input start.</p>
-         * @returns <p><code>true</code> if current match is at input start, <code>false</code> otherwise.</p>
+         * @returns <p><code>true</code> if current match is at input start, <code>false</code>
+         * otherwise, including when there is no match.</p>
          */
         atStart(): boolean;
         /**
          * <p>Determine whether the current match is at the input end.</p>
-         * @returns <p><code>true</code> if current match is at input end, <code>false</code> otherwise.</p>
+         * @returns <p><code>true</code> if current match is at input end, <code>false</code>
+         * otherwise, including when there is no match.</p>
          */
         atEnd(): boolean;
     }
