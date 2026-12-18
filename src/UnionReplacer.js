@@ -30,11 +30,18 @@ const findMatchingElement = Array.prototype.find
 
 const clampIndex = (n, length) => (n > 0 ? Math.min(Math.floor(n), length) : 0);
 
+const splitsSurrogatePair = (s, i) => {
+  const lead = s.charCodeAt(i - 1);
+  const trail = s.charCodeAt(i);
+  return lead >= 0xD800 && lead <= 0xDBFF && trail >= 0xDC00 && trail <= 0xDFFF;
+};
+
 function compile() {
   const regexpStr = this.elements.length > 0
     ? this.elements.map((element) => element.capturePatternStr).join('|')
     : '^[^\\s\\S]';
   this.regexp = new RegExp(regexpStr, this.flags);
+  this.fullUnicode = !!(this.regexp.unicode || this.regexp.unicodeSets);
 }
 
 /**
@@ -139,7 +146,9 @@ class UnionReplacer {
    *   `` $` `` and `$'` in replacement strings, and the `offset` and `string`
    *   arguments of replacement functions refer to the whole subject. With the
    *   `y` flag, the first match has to start right at `fromIndex`. Clamped to
-   *   `0..subject.length` like the position in {@link String#indexOf}. Left out,
+   *   `0..subject.length` like the position in {@link String#indexOf}. With the
+   *   `u` or `v` flag, an index inside a surrogate pair is moved back to the
+   *   start of the pair, as for `lastIndex` in {@link RegExp#exec}. Left out,
    *   the whole subject is processed.
    * @returns {T} Result built by the builder.
    * @throws {TypeError} `fromIndex` is given to a replacer with neither the `g`
@@ -153,6 +162,9 @@ class UnionReplacer {
         throw new TypeError('fromIndex requires a replacer with the g or y flag');
       }
       start = clampIndex(fromIndex, subject.length);
+      if (this.fullUnicode && splitsSurrogatePair(subject, start)) {
+        start -= 1;
+      }
     }
     const ctx = new MatchingContext(this, subject);
     // Allow for reentrancy

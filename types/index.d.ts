@@ -70,7 +70,9 @@ declare class UnionReplacer {
      * <code>$`</code> and <code>$'</code> in replacement strings, and the <code>offset</code> and <code>string</code>
      * arguments of replacement functions refer to the whole subject. With the
      * <code>y</code> flag, the first match has to start right at <code>fromIndex</code>. Clamped to
-     * <code>0..subject.length</code> like the position in {@link String#indexOf}. Left out,
+     * <code>0..subject.length</code> like the position in {@link String#indexOf}. With the
+     * <code>u</code> or <code>v</code> flag, an index inside a surrogate pair is moved back to the
+     * start of the pair, as for <code>lastIndex</code> in {@link RegExp#exec}. Left out,
      * the whole subject is processed.</p>
      * @returns <p>Result built by the builder.</p>
      */

@@ -383,3 +383,8 @@ replaced.
 `fromIndex` requires the `g` or `y` flag, as a regexp with neither always
 searches from the start. `replace()` throws a `TypeError` when `fromIndex`
 is given to such a replacer, even when it is 0.
+
+With the unicode (`u`) or unicode sets (`v`) flag, the patterns match whole
+code points. A `fromIndex` between the two halves of a surrogate pair is then
+moved back to the start of the pair, the same way such a regexp treats its
+`lastIndex`.

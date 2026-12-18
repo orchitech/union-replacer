@@ -90,6 +90,82 @@ describe('UnionReplacer.replace with fromIndex', () => {
     expect(r.replace('bbab', {}, undefined, 1)).toBe('bab');
   });
 
+  // A regexp with the u or v flag matches whole code points. Since
+  // tc39/ecma262#4111 (ES2027), a lastIndex between the two halves of a
+  // surrogate pair stands for the whole pair: the match starts at the lead
+  // surrogate, before lastIndex. V8 and SpiderMonkey do so, JavaScriptCore
+  // still searches on after the pair. Moving fromIndex back beforehand keeps
+  // the slices passed to the builder going forward, and the result is the
+  // same on every engine.
+  describe('inside a surrogate pair', () => {
+    const dog = '\u{1F436}';
+    const codeUnits = (c) => `<${c.length}>`;
+    const vFlagSupported = 'unicodeSets' in RegExp.prototype;
+
+    it('moves back to the start of the pair with the u flag', () => {
+      const r = new UnionReplacer([[/[^]/, codeUnits]], 'gu');
+      expect(r.replace(`a${dog}b`, {}, recordingBuilder(), 2)).toEqual([
+        ['slice', 1, 1], ['replaced', '<2>'], ['slice', 3, 3], ['replaced', '<1>'], ['slice', 4, 4],
+      ]);
+      expect(r.replace(`a${dog}b`, {}, undefined, 2)).toBe('<2><1>');
+    });
+
+    it('moves back with the v flag', () => {
+      if (!vFlagSupported) {
+        pending('this engine does not implement the ES2024 v flag');
+      }
+      const r = new UnionReplacer([[/[^]/, codeUnits]], 'gv');
+      expect(r.replace(`a${dog}b`, {}, recordingBuilder(), 2)).toEqual([
+        ['slice', 1, 1], ['replaced', '<2>'], ['slice', 3, 3], ['replaced', '<1>'], ['slice', 4, 4],
+      ]);
+    });
+
+    it('never gives the builder a slice going backwards', () => {
+      const r = new UnionReplacer([[/^\uD83D\uDC36/, '_']], 'gu');
+      expect(r.replace(`${dog}x`, {}, recordingBuilder(), 1)).toEqual([
+        ['slice', 0, 0], ['replaced', '_'], ['slice', 2, 3],
+      ]);
+    });
+
+    it('replaces empty matches like String.prototype.replace from the pair start', () => {
+      // A regression loops instead of failing, so give up after the most
+      // matches the subject can have: one at every code unit and one at the end.
+      let matches = 0;
+      const r = new UnionReplacer([[/(?:)/, () => {
+        matches += 1;
+        if (matches > dog.length + 1) {
+          throw new Error(`more than ${dog.length + 1} matches`);
+        }
+        return '|';
+      }]], 'gu');
+      expect(r.replace(dog, {}, undefined, 1)).toBe(dog.replace(/(?:)/gu, '|'));
+    });
+
+    it('starts sticky matching at the start of the pair', () => {
+      const subject = `a${dog}b`;
+      expect(new UnionReplacer([[/[^]/, codeUnits]], 'gyu').replace(subject, {}, undefined, 2))
+        .toBe('<2><1>');
+      expect(new UnionReplacer([[/[^]/, codeUnits]], 'yu').replace(subject, {}, undefined, 2))
+        .toBe('<2>b');
+    });
+
+    it('stays without the u and v flags, which match code units', () => {
+      const r = new UnionReplacer([[/[^]/, codeUnits]], 'g');
+      expect(r.replace(`a${dog}b`, {}, undefined, 2)).toBe('<1><1>');
+    });
+
+    it('stays at the ends of a pair and at lone surrogates', () => {
+      const r = new UnionReplacer([[/[^]/, codeUnits]], 'gu');
+      expect(r.replace(`a${dog}b`, {}, undefined, 1)).toBe('<2><1>');
+      expect(r.replace(`a${dog}b`, {}, undefined, 3)).toBe('<1>');
+      expect(r.replace(`a${dog}`, {}, undefined, 3)).toBe('');
+      expect(r.replace('a\uDC36b', {}, undefined, 1)).toBe('<1><1>');
+      expect(r.replace(`${dog}\uDC36`, {}, undefined, 2)).toBe('<1>');
+      expect(r.replace('\uD83Db', {}, undefined, 1)).toBe('<1>');
+      expect(r.replace('a\uD83D', {}, undefined, 2)).toBe('');
+    });
+  });
+
   // A regexp with neither g nor y ignores lastIndex and always searches from
   // the start, so such a replacer cannot honour fromIndex. Ignoring it like
   // RegExp#exec ignores lastIndex would put the part before fromIndex into
