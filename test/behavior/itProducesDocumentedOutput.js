@@ -16,7 +16,7 @@ function itProducesDocumentedOutput(heading, code, expected) {
   it(`the example under "${heading}" produces the output documented below it`, function runExample() {
     /* eslint-disable-next-line no-new-func */
     const runCode = new Function(`with (this) {\n  ${code}\n}\n`);
-    expect(runCode.call(this.subject)).toBe(expected);
+    expect(runCode.call(this.subject)).toBeDocumentedOutput(expected);
   });
 }
 
