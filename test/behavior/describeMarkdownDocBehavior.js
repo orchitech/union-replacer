@@ -1,5 +1,5 @@
 const fs = require('fs');
-const jasmineDiff = require('jasmine-diff');
+const documentedOutputMatchers = require('./documentedOutputMatchers');
 const itProducesDocumentedOutput = require('./itProducesDocumentedOutput');
 const UnionReplacer = require('../../dist/union-replacer.cjs');
 
@@ -130,10 +130,7 @@ const describeMarkdownDocBehavior = (file, context, options) => {
   describe(file, () => {
     beforeEach(function prepareForExampleRun() {
       this.subject = refreshDocContext();
-      jasmine.addMatchers(jasmineDiff(jasmine, {
-        colors: true,
-        inline: true,
-      }));
+      jasmine.addMatchers(documentedOutputMatchers);
     });
     const md = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     itProducesTheDocumentedOutputs(md, opts);
