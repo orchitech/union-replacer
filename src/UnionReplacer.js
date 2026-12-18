@@ -11,10 +11,6 @@ import UnionReplacerElement from './UnionReplacerElement';
 import ReplacementStringBuilder from './ReplacementStringBuilder';
 import MatchingContext from './MatchingContext';
 
-// Sum number of capture groups within the provided elements
-const countCaptureGroups = (elements) => elements
-  .reduce((num, element) => num + element.captureCount, 0);
-
 // Performance-critical
 const findMatchingElementEs6 = (elements, fullMatch) => elements
   .find((element) => fullMatch[element.captureNum] !== undefined);
@@ -77,9 +73,11 @@ class UnionReplacer {
     this.flags = flags;
     /** @private */
     this.elements = [];
+    let captureNum = 1;
     replaces.forEach((replace) => {
       const element = new UnionReplacerElement(...replace);
-      element.compile(countCaptureGroups(this.elements) + 1);
+      element.compile(captureNum);
+      captureNum += element.captureCount;
       this.elements.push(element);
     });
     compile.call(this);
