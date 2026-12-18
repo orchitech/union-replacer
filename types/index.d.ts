@@ -172,8 +172,7 @@ declare namespace UnionReplacer {
      * <p>Particular replace with explicitly set ECMAScript callback replacement.
      * Leads to the same behavior as {@link UnionReplacer.ReplaceWithCb}.</p>
      * @property 0 - <p>Particular regexp to match.</p>
-     * @property 1 - <p>Replacement callback accepting
-     * {@link UnionReplacer.MatchingContext}.</p>
+     * @property 1 - <p>Replacement callback, as <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#Specifying_a_function_as_a_parameter">defined for <code>String.prototype.replace</code></a>.</p>
      * @property 2 - <p>Flag <code>false</code> marking the callback as {@link UnionReplacer.StringReplaceCb}.</p>
      */
     type ReplaceWithUnextendedCb = [RegExp, UnionReplacer.StringReplaceCb, false];
@@ -210,7 +209,9 @@ declare namespace UnionReplacer {
      */
     type ReplaceTuple = UnionReplacer.ReplaceWithString | UnionReplacer.ReplaceWithCb | UnionReplacer.ReplaceWithExtendedCb | UnionReplacer.ReplaceWithUnextendedCb;
     /**
-     * <p>Interface for processors of string chunks during replacement process.</p>
+     * <p>Interface for processors of string chunks during replacement process.
+     * UnionReplacer passes all the parameters of its methods, the optional ones
+     * included.</p>
      */
     interface ReplacementBuilder<T> {
         /**
@@ -221,15 +222,26 @@ declare namespace UnionReplacer {
          * @param start - <p>Zero-based index at which to begin extraction.</p>
          * @param end - <p>Zero-based index before which to end extraction.
          * The character at this index will not be included.</p>
+         * @param [ctx] - <p>Matching context. For a slice
+         * followed by a match, it holds that match. For the rest of the input after
+         * the last match, it holds no match and its <code>index</code> is -1. A replacer
+         * without the <code>g</code> flag stops after its first match and still holds that
+         * match there.</p>
+         * @param [userCtx] - <p>User-provided context passed to
+         * {@link UnionReplacer#replace(2)}.</p>
          */
-        addSubjectSlice(subject: string, start: number, end: number): void;
+        addSubjectSlice(subject: string, start: number, end: number, ctx?: UnionReplacer.MatchingContext, userCtx?: any): void;
         /**
          * <p>Process replaced match.</p>
          * @example
          * builder.addReplacedString('example');
          * @param string - <p>String to be processed.</p>
+         * @param [ctx] - <p>Matching context holding the
+         * replaced match.</p>
+         * @param [userCtx] - <p>User-provided context passed to
+         * {@link UnionReplacer#replace(2)}.</p>
          */
-        addReplacedString(string: string): void;
+        addReplacedString(string: string, ctx?: UnionReplacer.MatchingContext, userCtx?: any): void;
         /**
          * <p>Build output to be returned by {@link UnionReplacer#replace(2)}.</p>
          * @example

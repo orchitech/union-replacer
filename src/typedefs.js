@@ -51,8 +51,7 @@
  * @typedef UnionReplacer.ReplaceWithUnextendedCb
  * @type {Array<RegExp|UnionReplacer.StringReplaceCb|false>}
  * @property {RegExp} 0 - Particular regexp to match.
- * @property {UnionReplacer.StringReplaceCb} 1 - Replacement callback accepting
- *   {@link UnionReplacer.MatchingContext}.
+ * @property {UnionReplacer.StringReplaceCb} 1 - Replacement callback, as [defined for `String.prototype.replace`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#Specifying_a_function_as_a_parameter).
  * @property {false} 2 - Flag `false` marking the callback as {@link UnionReplacer.StringReplaceCb}.
  */
 
@@ -91,6 +90,8 @@
 
 /**
  * Interface for processors of string chunks during replacement process.
+ * UnionReplacer passes all the parameters of its methods, the optional ones
+ * included.
  *
  * @interface UnionReplacer.ReplacementBuilder
  * @template T
@@ -104,6 +105,13 @@
  * @param {number} start - Zero-based index at which to begin extraction.
  * @param {number} end - Zero-based index before which to end extraction.
  * The character at this index will not be included.
+ * @param {UnionReplacer.MatchingContext} [ctx] - Matching context. For a slice
+ *   followed by a match, it holds that match. For the rest of the input after
+ *   the last match, it holds no match and its `index` is -1. A replacer
+ *   without the `g` flag stops after its first match and still holds that
+ *   match there.
+ * @param {object} [userCtx] - User-provided context passed to
+ *   {@link UnionReplacer#replace(2)}.
  * @example builder.addSubjectSlice('example', 1, 2);
  */
 
@@ -112,6 +120,10 @@
  *
  * @method UnionReplacer.ReplacementBuilder#addReplacedString
  * @param {string} string - String to be processed.
+ * @param {UnionReplacer.MatchingContext} [ctx] - Matching context holding the
+ *   replaced match.
+ * @param {object} [userCtx] - User-provided context passed to
+ *   {@link UnionReplacer#replace(2)}.
  * @example builder.addReplacedString('example');
  */
 
