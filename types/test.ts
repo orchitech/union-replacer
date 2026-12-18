@@ -64,3 +64,31 @@ class MyBuilder implements UnionReplacer.ReplacementBuilder<number> {
   build() { return 1; }
 }
 expectType<number>()(replacer.replace('foobar', {}, new MyBuilder()));
+
+// The context parameters are optional, so that builders written without them
+// and code calling a builder through the interface keep compiling.
+const builder: UnionReplacer.ReplacementBuilder<number> = new MyBuilder();
+builder.addSubjectSlice('foobar', 0, 3);
+builder.addReplacedString('bar');
+
+class ContextBuilder implements UnionReplacer.ReplacementBuilder<number[]> {
+  indices: number[] = [];
+  addSubjectSlice(
+    subject: string, start: number, end: number, ctx: UnionReplacer.MatchingContext, userCtx: any,
+  ) {}
+  addReplacedString(string: string, ctx: UnionReplacer.MatchingContext, userCtx: any) {
+    this.indices.push(ctx.index);
+  }
+  build() { return this.indices; }
+}
+expectType<number[]>()(replacer.replace('foobar', {}, new ContextBuilder()));
+
+replacer.replace('foobar', {}, {
+  addSubjectSlice(subject, start, end, ctx, userCtx) {
+    expectType<UnionReplacer.MatchingContext | undefined>()(ctx);
+  },
+  addReplacedString(string, ctx, userCtx) {
+    expectType<UnionReplacer.MatchingContext | undefined>()(ctx);
+  },
+  build() { return 1; },
+});
